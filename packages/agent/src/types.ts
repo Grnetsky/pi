@@ -52,7 +52,7 @@ export type ToolExecutionMode = "sequential" | "parallel";
  * - "all": drain and inject every queued message at that point.
  * - "one-at-a-time": drain and inject only the oldest queued message, leaving the rest queued for later drain points.
  */
-export type QueueMode = "all" | "one-at-a-time";
+export type QueueMode = "all" | "one-at-a-time";  // 用户队列消息 注入模式，all一次智能体循环完成后注入所有消息，one-at-a-time：挨个注入
 
 /** A single tool call content block emitted by an assistant message. */
 export type AgentToolCall = Extract<AssistantMessage["content"][number], { type: "toolCall" }>;

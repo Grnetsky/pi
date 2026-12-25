@@ -36,17 +36,18 @@ import type {
 
 export type { QueueMode } from "./types.ts";
 
+// 过滤 llm支持的消息
 function defaultConvertToLlm(messages: AgentMessage[]): Message[] {
 	return messages.filter(
 		(message) =>
 			message.role === "system" ||
 			message.role === "user" ||
 			message.role === "assistant" ||
-			message.role === "toolResult",
+			message.role === "toolResult",  // TODO 这个地方为什么不是tool 而是toolResult？和openai的协议似乎不匹配？（openai要求一个）
 	);
 }
 
-const EMPTY_USAGE = {
+const EMPTY_USAGE = {  // token统计的初始值
 	input: 0,
 	output: 0,
 	cacheRead: 0,
@@ -55,7 +56,7 @@ const EMPTY_USAGE = {
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 };
 
-const DEFAULT_MODEL = {
+const DEFAULT_MODEL = {  // 默认模型相关数据
 	id: "unknown",
 	name: "unknown",
 	api: "unknown",
@@ -68,6 +69,7 @@ const DEFAULT_MODEL = {
 	maxTokens: 0,
 } satisfies Model<any>;
 
+// 可变agentstate TODO 还不清楚作用
 type MutableAgentState = Omit<AgentState, "isStreaming" | "streamingMessage" | "pendingToolCalls" | "errorMessage"> & {
 	isStreaming: boolean;
 	streamingMessage?: AgentMessage;
@@ -79,7 +81,7 @@ type MutableAgentState = Omit<AgentState, "isStreaming" | "streamingMessage" | "
 export type AgentInitialState = Partial<
 	Omit<AgentState, "pendingToolCalls" | "isStreaming" | "streamingMessage" | "errorMessage">
 >;
-
+// 创建state
 function createMutableAgentState(initialState?: AgentInitialState): MutableAgentState {
 	let tools = initialState?.tools?.slice() ?? [];
 	let messages = initialState?.messages?.slice() ?? [];
@@ -113,8 +115,8 @@ function createMutableAgentState(initialState?: AgentInitialState): MutableAgent
 
 /** Options for constructing an {@link Agent}. */
 export interface AgentOptions {
-	initialState?: AgentInitialState;
-	convertToLlm?: (messages: AgentMessage[]) => Message[] | Promise<Message[]>;
+	initialState?: AgentInitialState; // 初始状态
+	convertToLlm?: (messages: AgentMessage[]) => Message[] | Promise<Message[]>; //
 	transformContext?: (messages: AgentMessage[], signal?: AbortSignal) => Promise<AgentMessage[]>;
 	streamFn: StreamFn;
 	getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
