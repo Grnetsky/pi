@@ -10,7 +10,7 @@ import {
 	type TextContent,
 	type ThinkingBudgets,
 	type Transport,
-	toToolDeclaration,
+	toToolDeclaration
 } from "@earendil-works/pi-ai";
 import { runAgentLoop, runAgentLoopContinue } from "./agent-loop.ts";
 import { getDefaultStreamFn } from "./stream-fn.ts";
@@ -31,7 +31,7 @@ import type {
 	PrepareRequest,
 	QueueMode,
 	StreamFn,
-	ToolExecutionMode,
+	ToolExecutionMode
 } from "./types.ts";
 
 export type { QueueMode } from "./types.ts";
@@ -53,7 +53,7 @@ const EMPTY_USAGE = {  // token统计的初始值
 	cacheRead: 0,
 	cacheWrite: 0,
 	totalTokens: 0,
-	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
 };
 
 const DEFAULT_MODEL = {  // 默认模型相关数据
@@ -66,7 +66,7 @@ const DEFAULT_MODEL = {  // 默认模型相关数据
 	input: [],
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 	contextWindow: 0,
-	maxTokens: 0,
+	maxTokens: 0
 } satisfies Model<any>;
 
 // 可变agentstate TODO 还不清楚作用
@@ -109,7 +109,7 @@ function createMutableAgentState(initialState?: AgentInitialState): MutableAgent
 		isStreaming: false,
 		streamingMessage: undefined,
 		pendingToolCalls: new Set<string>(),
-		errorMessage: undefined,
+		errorMessage: undefined
 	};
 }
 
@@ -197,11 +197,11 @@ type ActiveRun = {
  */
 export class Agent {
 	private _state: MutableAgentState;
-	private readonly listeners = new Set<(event: AgentEvent, signal: AbortSignal) => Promise<void> | void>();
-	private readonly steeringQueue: PendingMessageQueue;
-	private readonly followUpQueue: PendingMessageQueue;
+	private readonly listeners = new Set<(event: AgentEvent, signal: AbortSignal) => Promise<void> | void>(); //订阅者
+	private readonly steeringQueue: PendingMessageQueue; // 
+	private readonly followUpQueue: PendingMessageQueue; //todo 这两个的区别是什么？？
 
-	public convertToLlm: (messages: AgentMessage[]) => Message[] | Promise<Message[]>;
+	public convertToLlm: (messages: AgentMessage[]) => Message[] | Promise<Message[]>; // 转换成Message类型
 	public transformContext?: (messages: AgentMessage[], signal?: AbortSignal) => Promise<AgentMessage[]>;
 	public streamFunction: StreamFn;
 	public getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
@@ -244,10 +244,10 @@ export class Agent {
 	constructor(options: AgentOptions) {
 		// Older compiled consumers may omit options or streamFn even though the current API requires them.
 		const runtimeOptions: Partial<AgentOptions> = options ?? {};
-		this._state = createMutableAgentState(runtimeOptions.initialState);
+		this._state = createMutableAgentState(runtimeOptions.initialState);  //初始化状态
 		this.convertToLlm = runtimeOptions.convertToLlm ?? defaultConvertToLlm;
 		this.transformContext = runtimeOptions.transformContext;
-		this.streamFunction = runtimeOptions.streamFn ?? getDefaultStreamFn();
+		this.streamFunction = runtimeOptions.streamFn ?? getDefaultStreamFn(); // 流式传输的函数 由外部实现
 		this.getApiKey = runtimeOptions.getApiKey;
 		this.onPayload = runtimeOptions.onPayload;
 		this.onResponse = runtimeOptions.onResponse;
@@ -264,8 +264,8 @@ export class Agent {
 		this.sessionId = runtimeOptions.sessionId;
 		this.thinkingBudgets = runtimeOptions.thinkingBudgets;
 		this.transport = runtimeOptions.transport ?? "auto";
-		this.maxRetryDelayMs = runtimeOptions.maxRetryDelayMs;
-		this.toolExecution = runtimeOptions.toolExecution ?? "parallel";
+		this.maxRetryDelayMs = runtimeOptions.maxRetryDelayMs;  //重试延迟
+		this.toolExecution = runtimeOptions.toolExecution ?? "parallel"; // 工具串并行执行
 		this.identity = runtimeOptions.identity;
 	}
 
@@ -476,7 +476,7 @@ export class Agent {
 	private createContextSnapshot(): AgentContext {
 		return {
 			messages: this._state.messages.slice(),
-			tools: this._state.tools.slice(),
+			tools: this._state.tools.slice()
 		};
 	}
 
@@ -518,7 +518,7 @@ export class Agent {
 				}
 				return this.steeringQueue.drain();
 			},
-			getFollowUpMessages: async () => this.followUpQueue.drain(),
+			getFollowUpMessages: async () => this.followUpQueue.drain()
 		};
 	}
 
@@ -557,7 +557,7 @@ export class Agent {
 			usage: EMPTY_USAGE,
 			stopReason: aborted ? "aborted" : "error",
 			errorMessage: error instanceof Error ? error.message : String(error),
-			timestamp: Date.now(),
+			timestamp: Date.now()
 		} satisfies AgentMessage;
 		await this.processEvents({ type: "message_start", message: failureMessage });
 		await this.processEvents({ type: "message_end", message: failureMessage });

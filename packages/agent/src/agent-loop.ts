@@ -16,7 +16,7 @@ import {
 	type ToolResultMessage,
 	type ToolStateChanges,
 	toToolDeclaration,
-	validateToolArguments,
+	validateToolArguments
 } from "@earendil-works/pi-ai";
 import { getDefaultStreamFn } from "./stream-fn.ts";
 import type {
@@ -29,7 +29,7 @@ import type {
 	AgentToolCallOutcome,
 	AgentToolResult,
 	PrepareNextTurnContext,
-	StreamFn,
+	StreamFn
 } from "./types.ts";
 
 export type AgentEventSink = (event: AgentEvent) => Promise<void> | void;
@@ -120,7 +120,7 @@ export async function runAgentLoop(
 	const newMessages: AgentMessage[] = [...initialMessages];
 	const currentContext: AgentContext = {
 		...context,
-		messages: [...context.messages, ...initialMessages],
+		messages: [...context.messages, ...initialMessages]
 	};
 
 	await emit({ type: "agent_start" });
@@ -204,7 +204,7 @@ async function runLoop(
 								? config.reasoning
 								: nextTurnSnapshot.thinkingLevel === "off"
 									? undefined
-									: nextTurnSnapshot.thinkingLevel,
+									: nextTurnSnapshot.thinkingLevel
 					};
 				}
 				// Preparation can be long-running (for example, compaction). Pick up steering
@@ -229,7 +229,7 @@ async function runLoop(
 				{
 					context: currentContext,
 					model: config.model,
-					thinkingLevel: config.reasoning ?? "off",
+					thinkingLevel: config.reasoning ?? "off"
 				},
 				signal,
 			);
@@ -243,7 +243,7 @@ async function runLoop(
 							? config.reasoning
 							: requestUpdate.thinkingLevel === "off"
 								? undefined
-								: requestUpdate.thinkingLevel,
+								: requestUpdate.thinkingLevel
 				};
 			}
 
@@ -256,7 +256,7 @@ async function runLoop(
 					message,
 					toolResults: [],
 					context: currentContext,
-					newMessages,
+					newMessages
 				};
 				await config.finishTurn?.(lastCompletedTurn, signal);
 				await emit({ type: "turn_end", message, toolResults: [] });
@@ -290,7 +290,7 @@ async function runLoop(
 				message,
 				toolResults,
 				context: currentContext,
-				newMessages,
+				newMessages
 			};
 			const decision = await config.finishTurn?.(lastCompletedTurn, signal);
 			await emit({ type: "turn_end", message, toolResults });
@@ -379,7 +379,7 @@ function withToolChanges(message: SystemMessage, { toolsAdded, toolsRemoved }: T
 	return {
 		...rest,
 		...(toolsAdded.length > 0 ? { toolsAdded } : {}),
-		...(toolsRemoved.length > 0 ? { toolsRemoved } : {}),
+		...(toolsRemoved.length > 0 ? { toolsRemoved } : {})
 	};
 }
 
@@ -413,7 +413,7 @@ async function streamAssistantResponse(
 		...config,
 		apiKey: resolvedApiKey,
 		identity: mergeClientIdentity(DEFAULT_AGENT_IDENTITY, config.identity),
-		signal,
+		signal
 	});
 	// Record the requested level, whichever stream function answered.
 	const result = async () => Object.assign(await response.result(), { thinkingLevel: config.reasoning ?? "off" });
@@ -441,11 +441,11 @@ async function streamAssistantResponse(
 			case "toolcall_end":
 				if (partialMessage) {
 					partialMessage = event.partial;
-					context.messages[context.messages.length - 1] = partialMessage;
+					context.messages[context.messages.length - 1] = partialMessage; // 更新最后一条消息
 					await emit({
 						type: "message_update",
 						assistantMessageEvent: event,
-						message: { ...partialMessage },
+						message: { ...partialMessage }
 					});
 				}
 				break;
@@ -495,14 +495,14 @@ async function failToolCallsFromTruncatedMessage(
 			type: "tool_execution_start",
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
-			args: toolCall.arguments,
+			args: toolCall.arguments
 		});
 		const finalized: FinalizedToolCallOutcome = {
 			toolCall,
 			result: createErrorToolResult(
 				`Tool call "${toolCall.name}" was not executed: the response hit the output token limit, so its arguments may be truncated. Re-issue the tool call with complete arguments.`,
 			),
-			isError: true,
+			isError: true
 		};
 		await emitToolExecutionEnd(finalized, emit);
 		const toolResultMessage = createToolResultMessage(finalized);
@@ -553,7 +553,7 @@ async function executeToolCallsSequential(
 			type: "tool_execution_start",
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
-			args: toolCall.arguments,
+			args: toolCall.arguments
 		});
 
 		const preparation = await prepareToolCall(currentContext, assistantMessage, toolCall, config, signal);
@@ -562,7 +562,7 @@ async function executeToolCallsSequential(
 			finalized = {
 				toolCall,
 				result: preparation.result,
-				isError: preparation.isError,
+				isError: preparation.isError
 			};
 		} else {
 			const executed = await executePreparedToolCall(preparation, signal, emitToolExecutionUpdate(toolCall, emit));
@@ -585,7 +585,7 @@ async function executeToolCallsSequential(
 
 	return {
 		messages,
-		terminate: shouldTerminateToolBatch(finalizedCalls),
+		terminate: shouldTerminateToolBatch(finalizedCalls)
 	};
 }
 
@@ -604,7 +604,7 @@ async function executeToolCallsParallel(
 			type: "tool_execution_start",
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
-			args: toolCall.arguments,
+			args: toolCall.arguments
 		});
 
 		const preparation = await prepareToolCall(currentContext, assistantMessage, toolCall, config, signal);
@@ -612,7 +612,7 @@ async function executeToolCallsParallel(
 			const finalized = {
 				toolCall,
 				result: preparation.result,
-				isError: preparation.isError,
+				isError: preparation.isError
 			} satisfies FinalizedToolCallOutcome;
 			await emitToolExecutionEnd(finalized, emit);
 			finalizedCalls.push(finalized);
@@ -624,7 +624,7 @@ async function executeToolCallsParallel(
 				const finalized = {
 					toolCall,
 					result: createErrorToolResult("Operation aborted"),
-					isError: true,
+					isError: true
 				} satisfies FinalizedToolCallOutcome;
 				await emitToolExecutionEnd(finalized, emit);
 				return finalized;
@@ -655,7 +655,7 @@ async function executeToolCallsParallel(
 
 	return {
 		messages,
-		terminate: shouldTerminateToolBatch(orderedFinalizedCalls),
+		terminate: shouldTerminateToolBatch(orderedFinalizedCalls)
 	};
 }
 
@@ -701,7 +701,7 @@ function prepareToolCallArguments(tool: AgentTool<any>, toolCall: AgentToolCall)
 	}
 	return {
 		...toolCall,
-		arguments: preparedArguments as Record<string, any>,
+		arguments: preparedArguments as Record<string, any>
 	};
 }
 
@@ -719,7 +719,7 @@ async function prepareToolCall(
 		return {
 			kind: "immediate",
 			result: createErrorToolResult("Operation aborted"),
-			isError: true,
+			isError: true
 		};
 	}
 	const tool = tools.find((t) => t.name === toolCall.name);
@@ -727,7 +727,7 @@ async function prepareToolCall(
 		return {
 			kind: "immediate",
 			result: createErrorToolResult(config.missingToolError?.(toolCall) ?? `Tool ${toolCall.name} not found`),
-			isError: true,
+			isError: true
 		};
 	}
 
@@ -740,7 +740,7 @@ async function prepareToolCall(
 					assistantMessage,
 					toolCall,
 					args: validatedArgs,
-					context: currentContext,
+					context: currentContext
 				},
 				signal,
 			);
@@ -748,7 +748,7 @@ async function prepareToolCall(
 				return {
 					kind: "immediate",
 					result: createErrorToolResult("Operation aborted"),
-					isError: true,
+					isError: true
 				};
 			}
 			if (beforeResult?.block) {
@@ -759,7 +759,7 @@ async function prepareToolCall(
 				return {
 					kind: "immediate",
 					result,
-					isError: true,
+					isError: true
 				};
 			}
 		}
@@ -767,13 +767,13 @@ async function prepareToolCall(
 			kind: "prepared",
 			toolCall,
 			tool,
-			args: validatedArgs,
+			args: validatedArgs
 		};
 	} catch (error) {
 		return {
 			kind: "immediate",
 			result: createErrorToolResult(error instanceof Error ? error.message : String(error)),
-			isError: true,
+			isError: true
 		};
 	}
 }
@@ -785,7 +785,7 @@ function emitToolExecutionUpdate(toolCall: AgentToolCall, emit: AgentEventSink):
 			toolCallId: toolCall.id,
 			toolName: toolCall.name,
 			args: toolCall.arguments,
-			partialResult,
+			partialResult
 		});
 }
 
@@ -852,7 +852,7 @@ async function executePreparedToolCall(
 		return {
 			result: createErrorToolResult(error instanceof Error ? error.message : String(error)),
 			isError: true,
-			durationMs,
+			durationMs
 		};
 	} finally {
 		acceptingUpdates = false;
@@ -879,7 +879,7 @@ async function finalizeExecutedToolCall(
 					args: prepared.args,
 					result,
 					isError,
-					context: currentContext,
+					context: currentContext
 				},
 				signal,
 			);
@@ -892,7 +892,7 @@ async function finalizeExecutedToolCall(
 					content: afterResult.content ?? result.content,
 					details: afterResult.details ?? result.details,
 					usage: afterResult.usage ?? result.usage,
-					terminate: afterResult.terminate ?? result.terminate,
+					terminate: afterResult.terminate ?? result.terminate
 				};
 				if (structuredContent === undefined) delete result.structuredContent;
 				else result.structuredContent = structuredContent;
@@ -908,14 +908,14 @@ async function finalizeExecutedToolCall(
 		toolCall: prepared.toolCall,
 		result,
 		isError,
-		durationMs: executed.durationMs,
+		durationMs: executed.durationMs
 	};
 }
 
 function createErrorToolResult(message: string): AgentToolResult<any> {
 	return {
 		content: [{ type: "text", text: message }],
-		details: {},
+		details: {}
 	};
 }
 
@@ -926,7 +926,7 @@ async function emitToolExecutionEnd(finalized: FinalizedToolCallOutcome, emit: A
 		toolName: finalized.toolCall.name,
 		result: finalized.result,
 		isError: finalized.isError,
-		...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }),
+		...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs })
 	});
 }
 
@@ -942,7 +942,7 @@ function createToolResultMessage(finalized: FinalizedToolCallOutcome): ToolResul
 		usage: finalized.result.usage,
 		isError: finalized.isError,
 		...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }),
-		timestamp: Date.now(),
+		timestamp: Date.now()
 	};
 }
 
